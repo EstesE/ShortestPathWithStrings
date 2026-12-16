@@ -10,36 +10,48 @@ namespace ShortestPathWithStrings
     {
         static void Main(string[] args)
         {
+            // Variable to hold nodes and each node's neighbors
+            string nodes = "_ABI_BACD_CBDE_DBCG_ECF_FEI_GDH_HGMN_IAFK_JKL_KIJL_LJKN_MHN_NHLMP_OPQS_PNOS_QORS_RQS_SOPQR_";
+
             // Get source node
-            Console.Write("Enter source: ");
-            string src = Console.ReadLine();
+            string src;
+            if (!TryReadNode("Enter source: ", nodes, out src))
+            {
+                Console.WriteLine("\nInvalid source node.");
+                Console.ReadLine();
+                return;
+            }
 
             // Get destination node
-            Console.Write("\nEnter destination: ");
-            string dst = Console.ReadLine();
+            string dst;
+            if (!TryReadNode("\nEnter destination: ", nodes, out dst))
+            {
+                Console.WriteLine("\nInvalid destination node.");
+                Console.ReadLine();
+                return;
+            }
 
             // Variable to keep track of visited nodes
-            string visitedNodes = string.Empty;
+            string visitedNodes = src;
 
             // Variable to keep track of paths from source to destination
             List<string> paths = new List<string>();
-            
-            // Add source to visitedNodes variable
-            visitedNodes = src.ToUpper();
 
-            // Variable to hold nodes and each node's neighbors
-            string nodes = "_ABI_BACD_CBDE_DBCG_ECF_FEI_GDH_HGMN_IAFK_JKL_KIJL_LJKN_MHN_NHLMP_OPQS_PNOS_QORS_RQS_SOPQR_";
-            
-            // Get the source node's neighbors
-            string neighbors = GetNeighbors(src, nodes);
-            
             // Call ShortestPath method
-            ShortestPath(src.ToUpper(), dst.ToUpper(), nodes, visitedNodes, paths);
+            ShortestPath(src, dst, nodes, visitedNodes, paths);
+
+            Console.WriteLine();
+            if (paths.Count == 0)
+            {
+                Console.WriteLine("No paths found from {0} to {1}.", src, dst);
+                Console.WriteLine("\nTotal paths: 0");
+                Console.ReadLine();
+                return;
+            }
 
             var vNodes = "";
             var vNodesPath = 0;
             // Write the paths
-            Console.WriteLine();
             var sNodes = string.Empty;
             foreach (string path in paths)
             {
@@ -89,17 +101,17 @@ namespace ShortestPathWithStrings
 
         public static void ShortestPath(string src, string dst, string nodes, string visitedNodes, List<string> paths)
         {
+            if (string.IsNullOrEmpty(visitedNodes) || !IsValidNode(src, nodes) || !IsValidNode(dst, nodes))
+            {
+                return;
+            }
+
             // Make sure paths doesn't already contain the visitedNodes and make sure the last character in visitedNodes is the destination
             if (!paths.Contains(visitedNodes) && visitedNodes.Last().ToString() == dst)
             {
-                // Add vistedNodes to paths
-                paths.Add(visitedNodes);               
-            }
-            else if (visitedNodes.Contains(dst) && paths.Contains(visitedNodes))
-            {
-                // else, remove the last node from visitedNodes and update the source node
-                src = visitedNodes.Substring(visitedNodes.Length - 1, 1);
-                visitedNodes = visitedNodes.Substring(0, visitedNodes.Length - 1);
+                // Add visitedNodes to paths
+                paths.Add(visitedNodes);
+                return;
             }
 
             // Get the source node's neighbors
@@ -122,11 +134,39 @@ namespace ShortestPathWithStrings
         }
 
 
+        // Prompt for and validate a single-character node name
+        private static bool TryReadNode(string prompt, string nodes, out string node)
+        {
+            Console.Write(prompt);
+            string input = Console.ReadLine();
+            node = input == null ? string.Empty : input.Trim().ToUpperInvariant();
+            return IsValidNode(node, nodes);
+        }
+
+
+        // Check whether node is a valid single-character node in nodes
+        public static bool IsValidNode(string node, string nodes)
+        {
+            if (string.IsNullOrEmpty(node) || node.Length != 1)
+            {
+                return false;
+            }
+
+            char upper = char.ToUpperInvariant(node[0]);
+            return upper != '_' && nodes.IndexOf("_" + upper, StringComparison.Ordinal) >= 0;
+        }
+
+
         // Get neighbors of node in nodes
         public static string GetNeighbors(string node, string nodes)
         {
-            int srcStart = nodes.IndexOf("_" + node.ToUpper());
-            int next = nodes.IndexOf("_", srcStart + 1);
+            if (!IsValidNode(node, nodes))
+            {
+                return string.Empty;
+            }
+
+            int srcStart = nodes.IndexOf("_" + char.ToUpperInvariant(node[0]), StringComparison.Ordinal);
+            int next = nodes.IndexOf("_", srcStart + 1, StringComparison.Ordinal);
             string neighbors = nodes.Substring(srcStart + 2, next - srcStart - 2);
 
             return neighbors;
@@ -136,16 +176,30 @@ namespace ShortestPathWithStrings
         // Get value of path
         public static int GetPathValue(string path)
         {
+            if (string.IsNullOrEmpty(path))
+            {
+                return 0;
+            }
+
             // Variable to hold values between nodes and their neighbors
-            string values = "_AB70,I100_BA70,C10,D25_CB10,D15,E5_DB25,C15,G45_EC5,F5_FE5,I35_GD45,H10_HG10,M45,N160_IA100,F35,K30_JK20,L7_KI30,J20,L90_LJ7,K90,N60_MH45,N210_NH160,L60,M210,P12_OP180,Q65,S300_PN12,O180,S10_QO65,R10,S75_RQ10,S60_SO180,P10,Q75,R60_";
+            string values = "_AB70,I100_BA70,C10,D25_CB10,D15,E5_DB25,C15,G45_EC5,F5_FE5,I35_GD45,H10_HG10,M45,N160_IA100,F35,K30_JK20,L7_KI30,J20,L90_LJ7,K90,N60_MH45,N210_NH160,L60,M210,P12_OP180,Q65,S300_PN12,O180,S10_QO65,R10,S75_RQ10,S60_SO300,P10,Q75,R60_";
 
             int position = 0;
             int value = 0;
             foreach (char node in path)
             {
                 position++;
-                int startPos = values.IndexOf("_" + node);
-                int endPos = values.IndexOf("_", startPos + 1);
+                int startPos = values.IndexOf("_" + char.ToUpperInvariant(node), StringComparison.Ordinal);
+                if (startPos < 0)
+                {
+                    throw new ArgumentException("Invalid node in path.", "path");
+                }
+
+                int endPos = values.IndexOf("_", startPos + 1, StringComparison.Ordinal);
+                if (endPos < 0)
+                {
+                    throw new ArgumentException("Malformed values table.", "path");
+                }
                 string nodeValues = values.Substring(startPos, endPos - startPos);
                 nodeValues = nodeValues.Substring(2, nodeValues.Length - 2);
                 string[] nodesNeighborsValues = nodeValues.Split(',');
